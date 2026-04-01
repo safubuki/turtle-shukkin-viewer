@@ -23,8 +23,7 @@ export const STATUS_META: Record<StatusString, {
   '年休':  { color: '#ffb300', bg: 'rgba(255, 179, 0, 0.10)',  border: 'rgba(255, 179, 0, 0.30)',  glow: '0 0 8px rgba(255,179,0,0.5), 0 0 24px rgba(255,179,0,0.2)',  label: 'Leave' },
   '退社':  { color: '#555568', bg: 'rgba(85, 85, 104, 0.10)',  border: 'rgba(85, 85, 104, 0.20)',  glow: 'none', label: 'Left' },
   '不在':  { color: '#ff4070', bg: 'rgba(255, 64, 112, 0.10)', border: 'rgba(255, 64, 112, 0.30)', glow: '0 0 8px rgba(255,64,112,0.5), 0 0 24px rgba(255,64,112,0.2)', label: 'Away' },
-  // 未入力: やさしいサーモンピンク
-  '未入力': { color: '#e57373', bg: 'rgba(229, 115, 115, 0.10)', border: 'rgba(229, 115, 115, 0.25)', glow: '0 0 10px rgba(229,115,115,0.4), 0 0 32px rgba(229,115,115,0.15)', label: 'N/A' },
+  '未入力': { color: '#f08a96', bg: 'rgba(240, 138, 150, 0.11)', border: 'rgba(240, 138, 150, 0.26)', glow: '0 0 10px rgba(240,138,150,0.30), 0 0 32px rgba(240,138,150,0.14)', label: 'N/A' },
 };
 
 /** 当月+前月以外のログを削除する */

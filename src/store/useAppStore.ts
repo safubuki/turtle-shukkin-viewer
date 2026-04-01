@@ -92,10 +92,22 @@ export const useAppStore = create<AppState>()(
 
         const applyUpdate = (m: Member): Member => {
           let { startTime, endTime } = m;
-          if (status !== '退社' && status !== '不在' && status !== '未入力') {
+
+          if (status === '年休') {
+            return { ...m, status, startTime: null, endTime: null };
+          }
+
+          if (status === '退社') {
+            endTime = time;
+            return { ...m, status, startTime, endTime };
+          }
+
+          endTime = null;
+
+          if (status !== '不在' && status !== '未入力') {
             if (!startTime) startTime = time;
           }
-          if (status === '退社') endTime = time;
+
           return { ...m, status, startTime, endTime };
         };
 
@@ -141,7 +153,8 @@ export const useAppStore = create<AppState>()(
           };
           // 当月+前月のみ保持
           const prunedLogs = pruneOldLogs([...m.logs, logEntry]) as AttendanceLog[];
-          return { ...m, status: '退社' as StatusString, startTime: null, endTime: null, logs: prunedLogs };
+          const nextStatus = m.status === '年休' ? ('年休' as StatusString) : ('退社' as StatusString);
+          return { ...m, status: nextStatus, startTime: null, endTime: null, logs: prunedLogs };
         });
 
         const newData: AppData = { members: newMembers, lastUpdateDate: today };

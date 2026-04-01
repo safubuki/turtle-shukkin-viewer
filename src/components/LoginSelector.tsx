@@ -13,7 +13,7 @@ export function LoginSelector() {
   const [showPin, setShowPin] = useState(false)
 
   // Gist未設定のときは表示しない（SetupDialogが先に出る）
-  if (!gistToken && !gistId) return null
+  if (!gistToken || !gistId) return null
 
   // すでにログイン済みならスキップ
   if (sessionMemberId) return null

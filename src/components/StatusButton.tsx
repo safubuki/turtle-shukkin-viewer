@@ -5,15 +5,21 @@ interface StatusButtonProps {
   status: StatusString
   isActive: boolean
   onClick: () => void
+  disabled?: boolean
+  title?: string
 }
 
-export function StatusButton({ status, isActive, onClick }: StatusButtonProps) {
+export function StatusButton({ status, isActive, onClick, disabled = false, title }: StatusButtonProps) {
   const meta = STATUS_META[status]
 
   return (
     <button
-      className={`sbtn ${isActive ? 'sbtn-active' : ''}`}
+      type="button"
+      className={`sbtn ${isActive ? 'sbtn-active' : ''} ${disabled ? 'sbtn-disabled' : ''}`}
       onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-pressed={isActive}
       style={isActive ? {
         color: meta.color,
         backgroundColor: meta.bg,

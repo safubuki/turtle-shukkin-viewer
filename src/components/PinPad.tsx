@@ -24,7 +24,7 @@ export function PinPad({ onClose, onVerify, title = 'ENTER PIN' }: PinPadProps) 
   const back = () => setPin(p => p.slice(0, -1))
 
   return (
-    <div className="overlay">
+    <div className="overlay" style={{ zIndex: 250 }}>
       <div className="modal modal-sm pinpad anim-scale-in">
         <button className="modal-close-btn" onClick={onClose}>
           <X size={18} />

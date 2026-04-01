@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import './index.css'
-import { Clock, RotateCw, Settings, LogOut } from 'lucide-react'
+import { Clock, RotateCw, Settings } from 'lucide-react'
 import { Dashboard } from './components/Dashboard'
 import { LoginSelector } from './components/LoginSelector'
 import { StatusSidebar } from './components/StatusSidebar'
@@ -12,7 +12,7 @@ function App() {
   const [showSettings, setShowSettings] = useState(false)
   const {
     fetchData, isLoading, checkAndResetDaily, error,
-    sessionMemberId, logout, appData, gistToken, gistId,
+    sessionMemberId, gistToken, gistId,
   } = useAppStore()
 
   // 初回Gist未設定なら設定ダイアログを自動オープン
@@ -26,9 +26,6 @@ function App() {
     }, 60000)
     return () => clearInterval(timer)
   }, [])
-
-  const sessionMember = appData.members.find(m => m.id === sessionMemberId)
-
   return (
     <>
       <LoginSelector />
@@ -41,7 +38,6 @@ function App() {
       )}
 
       <div className="app-layout">
-        {/* メインエリア */}
         <div className="app-main">
           <header className="app-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -58,15 +54,6 @@ function App() {
             </div>
 
             <div className="header-right">
-              {sessionMember && (
-                <div className="session-badge">
-                  <span className="session-avatar">{sessionMember.name.charAt(0)}</span>
-                  <span className="session-name">{sessionMember.name}</span>
-                  <button className="session-logout" onClick={logout} title="ログアウト">
-                    <LogOut size={13} />
-                  </button>
-                </div>
-              )}
               <button className="header-btn" onClick={() => setShowSettings(true)} title="設定">
                 <Settings size={18} />
               </button>
@@ -82,7 +69,6 @@ function App() {
           </main>
         </div>
 
-        {/* 右サイドバー: ステータス切替 + 履歴 */}
         {sessionMemberId && <StatusSidebar />}
       </div>
     </>

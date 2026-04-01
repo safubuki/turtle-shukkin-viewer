@@ -2,7 +2,7 @@ import { useState, useRef, useMemo } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { Database, Key, Check, Info, X, ShieldCheck, UserPlus, UserMinus, Plus, Trash2, Download, ChevronLeft, ChevronRight } from 'lucide-react'
 import { PinPad } from './PinPad'
-import { STATUS_META } from '../lib/utils'
+import { STATUS_META, getCurrentDateString } from '../lib/utils'
 
 interface Props {
   onClose: () => void
@@ -11,6 +11,7 @@ interface Props {
 
 export function SettingsDialog({ onClose, forceSetupTab }: Props) {
   const { gistToken, gistId, setGistConfig, appData, addMember, removeMember, verifyAdminPin } = useAppStore()
+  const todayStr = getCurrentDateString()
 
   const [activeTab, setActiveTab] = useState<'setup' | 'admin'>(forceSetupTab ? 'setup' : 'setup')
   const [token, setToken] = useState(gistToken)
@@ -27,10 +28,10 @@ export function SettingsDialog({ onClose, forceSetupTab }: Props) {
 
   // カレンダー用
   const [calMonth, setCalMonth] = useState(() => new Date())
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [selectedDate, setSelectedDate] = useState<string | null>(getCurrentDateString())
 
   const handleSave = () => {
-    setGistConfig(token, id)
+    setGistConfig(token.trim(), id.trim())
     if (!forceSetupTab) onClose()
   }
 
@@ -93,8 +94,6 @@ export function SettingsDialog({ onClose, forceSetupTab }: Props) {
     return appData.members.map(m => {
       const log = m.logs.find(l => l.date === selectedDate)
       // 今日のデータかチェック
-      const today = new Date()
-      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
       if (selectedDate === todayStr) {
         return { name: m.name, status: m.status, startTime: m.startTime, endTime: m.endTime }
       }
@@ -115,9 +114,11 @@ export function SettingsDialog({ onClose, forceSetupTab }: Props) {
     })
     const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' })
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
+    const url = URL.createObjectURL(blob)
+    a.href = url
     a.download = `shukkin_${new Date().toISOString().slice(0, 10)}.csv`
     a.click()
+    URL.revokeObjectURL(url)
   }
 
   const canClose = !forceSetupTab || (gistToken && gistId)
@@ -133,7 +134,7 @@ export function SettingsDialog({ onClose, forceSetupTab }: Props) {
           {/* タブ */}
           <div className="settings-tabs">
             <button className={`settings-tab ${activeTab === 'setup' ? 'active' : ''}`} onClick={() => setActiveTab('setup')}>
-              <Database size={14} /> 接続設定
+              <Database size={14} /> 初期設定
             </button>
             <button className={`settings-tab ${activeTab === 'admin' ? 'active' : ''}`} onClick={handleAdminTabClick}>
               <ShieldCheck size={14} /> メンバー管理
@@ -147,9 +148,10 @@ export function SettingsDialog({ onClose, forceSetupTab }: Props) {
               <div className="setup-info-box">
                 <Info size={14} />
                 <div>
-                  <strong>この設定は管理者が1回だけ行います。</strong><br />
-                  GitHub上でGistを作成し、そのIDとトークンをここに入力します。<br />
-                  設定はブラウザに保存されます。
+                  <strong>この設定は管理者が最初に1回だけ登録します。</strong><br />
+                  1. GitHubでシークレットGistを1つ作成します。<br />
+                  2. GistのURLからIDをコピーし、PATと一緒に入力します。<br />
+                  3. 保存すると接続設定はこのブラウザに保存されます。
                 </div>
               </div>
 
@@ -230,6 +232,8 @@ export function SettingsDialog({ onClose, forceSetupTab }: Props) {
                     </button>
                   </div>
 
+                  <p className="mgr-data-note">カレンダーの日付を選ぶと、その日の全メンバーの勤怠データを表示します。</p>
+
                   {/* ミニカレンダー */}
                   <div className="mini-cal">
                     <div className="mini-cal-nav">
@@ -249,7 +253,9 @@ export function SettingsDialog({ onClose, forceSetupTab }: Props) {
                         if (day === null) return <span key={i} />
                         const dateStr = `${calMonthStr}-${String(day).padStart(2, '0')}`
                         const isSelected = selectedDate === dateStr
-                        const hasData = appData.members.some(m => m.logs.some(l => l.date === dateStr))
+                        const hasHistoricalData = appData.members.some(m => m.logs.some(l => l.date === dateStr))
+                        const hasTodayData = dateStr === todayStr && appData.members.some(m => m.status !== '退社' || Boolean(m.startTime) || Boolean(m.endTime))
+                        const hasData = hasHistoricalData || hasTodayData
                         return (
                           <button
                             key={i}

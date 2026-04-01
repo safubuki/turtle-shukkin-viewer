@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
-import type { Member } from '../lib/types'
-import { X, CalendarDays, KeyRound, Check } from 'lucide-react'
-import { STATUS_META } from '../lib/utils'
-import { useAppStore } from '../store/useAppStore'
+import type { AttendanceLog, Member } from '../lib/types'
+import { X, History, Check } from 'lucide-react'
+import { STATUS_META, getCurrentDateString } from '../lib/utils'
 
 interface HistoryViewerProps {
   member: Member
@@ -10,35 +9,40 @@ interface HistoryViewerProps {
 }
 
 export function HistoryViewer({ member, onClose }: HistoryViewerProps) {
-  const [filterMonth, setFilterMonth] = useState('ALL')
+  const today = getCurrentDateString()
+  const currentMonth = today.substring(0, 7)
+  const hasTodaySnapshot = member.status !== '退社' || Boolean(member.startTime) || Boolean(member.endTime)
+
+  const timeline = useMemo<AttendanceLog[]>(() => {
+    const logs = [...member.logs]
+
+    if (hasTodaySnapshot && !logs.some(log => log.date === today)) {
+      logs.push({
+        date: today,
+        status: member.status,
+        startTime: member.startTime,
+        endTime: member.endTime,
+      })
+    }
+
+    return logs.sort((a, b) => b.date.localeCompare(a.date))
+  }, [hasTodaySnapshot, member.endTime, member.logs, member.startTime, member.status, today])
+
+  const [filterMonth, setFilterMonth] = useState(currentMonth)
 
   const months = useMemo(() => {
     const s = new Set<string>()
-    member.logs.forEach(log => s.add(log.date.substring(0, 7)))
+    timeline.forEach(log => s.add(log.date.substring(0, 7)))
     return Array.from(s).sort((a, b) => b.localeCompare(a))
-  }, [member.logs])
+  }, [timeline])
 
   const filteredLogs = useMemo(() => {
-    let logs = [...member.logs].reverse()
+    let logs = [...timeline]
     if (filterMonth !== 'ALL') {
       logs = logs.filter(l => l.date.startsWith(filterMonth))
     }
     return logs
-  }, [filterMonth, member.logs])
-
-  const handleResetPin = () => {
-    if (confirm('本当にこのユーザーのPINを削除して再登録可能にしますか？')) {
-      useAppStore.setState(prev => ({
-        appData: {
-          ...prev.appData,
-          members: prev.appData.members.map(m =>
-            m.id === member.id ? { ...m, pin: null } : m
-          ),
-        },
-      }))
-      alert('PIN設定をリセットしました')
-    }
-  }
+  }, [filterMonth, timeline])
 
   return (
     <div className="overlay">
@@ -50,11 +54,11 @@ export function HistoryViewer({ member, onClose }: HistoryViewerProps) {
         <div className="history-header">
           <div className="history-title-group">
             <div className="history-icon-circle">
-              <CalendarDays size={20} />
+              <History size={20} />
             </div>
             <div>
-              <div className="history-title">{member.name} — 履歴</div>
-              <div className="history-subtitle">{member.logs.length} records mapped</div>
+              <div className="history-title">{member.name} の勤怠履歴</div>
+              <div className="history-subtitle">{filteredLogs.length}件を表示中</div>
             </div>
           </div>
         </div>
@@ -65,19 +69,14 @@ export function HistoryViewer({ member, onClose }: HistoryViewerProps) {
             value={filterMonth}
             onChange={e => setFilterMonth(e.target.value)}
           >
-            <option value="ALL">ALL MONTHS</option>
+            <option value="ALL">すべての月</option>
             {months.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
-
-          <button className="btn-danger-sm" onClick={handleResetPin}>
-            <KeyRound size={11} />
-            RESET PIN
-          </button>
         </div>
 
         <div className="history-list">
           {filteredLogs.length === 0 ? (
-            <div className="history-empty">NO RECORDS FOUND</div>
+            <div className="history-empty">該当する履歴はありません</div>
           ) : (
             filteredLogs.map((log, idx) => {
               const meta = STATUS_META[log.status] || STATUS_META['未入力']
@@ -97,8 +96,14 @@ export function HistoryViewer({ member, onClose }: HistoryViewerProps) {
                     </span>
                   </div>
                   <div className="history-row-right">
-                    <span>IN: <strong>{log.startTime || '--:--'}</strong></span>
-                    <span>OUT: <strong>{log.endTime || '--:--'}</strong></span>
+                    <span className="history-time-pair">
+                      <span className="history-time-label">IN</span>
+                      <strong className="history-time-value">{log.startTime || '--:--'}</strong>
+                    </span>
+                    <span className="history-time-pair">
+                      <span className="history-time-label">OUT</span>
+                      <strong className="history-time-value">{log.endTime || '--:--'}</strong>
+                    </span>
                   </div>
                 </div>
               )
@@ -108,7 +113,7 @@ export function HistoryViewer({ member, onClose }: HistoryViewerProps) {
 
         <div className="history-footer">
           <Check size={12} className="icon" />
-          翌月10日に過去の記録は自動削除されます
+          データは当月と前月のみ保持されます
         </div>
       </div>
     </div>
